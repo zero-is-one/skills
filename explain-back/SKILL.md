@@ -1,6 +1,7 @@
 ---
 name: explain-back
 description: When invoked, interpret a request, do limited read-only research, and recommend a plan without producing the requested deliverable or carrying out the task. Use when the user asks for an explain-back before execution.
+disable-model-invocation: true
 metadata:
   short-description: Explain intent and recommend a plan
 ---

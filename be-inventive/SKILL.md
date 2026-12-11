@@ -1,6 +1,7 @@
 ---
 name: be-inventive
 description: 'Moves creative work past the obvious first answer. Use when a creative choice is open: ideas, names, story, game mechanics, visual style, color, poster or page layout, app or web interface design, composition, slogans, titles, taglines, or creative copy. Not for code identifiers, bug fixes, choices the user already made, or texts whose form standing project rules already set, such as a README, store page, commit message, release notes, or license text. Also use when the user says "too generic", "boring", "typical AI", "too safe", "cliche", "average", or "seen it before".'
+disable-model-invocation: true
 ---
 
 # Be inventive
