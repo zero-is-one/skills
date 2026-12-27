@@ -1,0 +1,4 @@
+interface:
+  display_name: "Anglo Concertina"
+  short_description: "Arrange songs in Coover notation for C/G Anglo"
+  default_prompt: "Use $anglo-concertina to turn this song into a playable two-hand score, interactive player and printable PDF."
