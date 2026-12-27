@@ -13,6 +13,22 @@ Read the staff for melody and rhythm. Read the numbers for physical buttons. Use
 | Vertically aligned numbers | Press together, including numbers on opposite sides of the staff. |
 | Chord symbol such as D | Harmonic context. Use the printed buttons for the actual voicing. |
 
+## Stack order for this skill
+
+Normally read each hand’s stack **from the bottom up in ascending numerical order**, regardless of pitch, bellows direction or which button carries the melody. Use the same orientation on both sides of the staff. In this illustration each hand plays buttons 2, 6 and 7.
+
+~~~text
+      7
+      6
+      2
+════ staff ════
+      7
+      6
+      2
+~~~
+
+Above the staff, the smallest number is nearest the staff. Below it, the largest number is nearest. Compare numbers numerically, so 10 goes above 9. For a tie, this renderer puts 2a just above 2. Keep each hold on its button’s line. This is a preference, not a validation rule. For example, if 2 is already held on the top line when 7 enters, let 7 sit below it instead of interrupting the dash. Follow the musical voices or a clear source layout when that is easier to read. Do not flag a score solely for departing from numeric order.
+
 ## Worked example
 
 ![Four bars of Lantern Walk showing shared pull lines and held chords](lantern.png)

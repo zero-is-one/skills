@@ -28,7 +28,7 @@ Use the [local keyboard chart](references/keyboard.md) for button pitches, alter
 
 ## Engrave and play
 
-Use a single solid pull line above the entire system, higher than the right-hand numbers, including left-only passages. Join consecutive pulls, split at pushes and wrap at system breaks. Leave pushes unmarked. Put right-hand numbers above the staff and left-hand numbers below, stack chords vertically and use horizontal dashes beside individual held buttons. Keep the pull and hold marks independent.
+Use a single solid pull line above the entire system, higher than the right-hand numbers, including left-only passages. Join consecutive pulls, split at pushes and wrap at system breaks. Leave pushes unmarked. Put right-hand numbers above the staff and left-hand numbers below, and use horizontal dashes beside individual held buttons. On both sides, prefer ascending button numbers from bottom to top (2 below 6 below 7). Treat this as a visual preference. Keep held buttons on their lines and allow exceptions for overlaps, voice continuity, explicit source layout or readability. Keep the pull and hold marks independent.
 
 Start from [the original example](assets/example.json). Work in a new destination folder. Use Python 3.10+ and resolve paths relative to this skill.
 
