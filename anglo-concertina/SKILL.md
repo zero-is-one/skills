@@ -15,7 +15,7 @@ Use the requested instrument, source and output. By default make a new song page
 
 ## Arrange both hands
 
-Use [the Wheatstone layout](assets/wheatstone.json) for a 30-button C/G unless specified otherwise. Values are [push, pull] MIDI pitches with middle C = 60. Rows are accidentals 1a–5a, C 1–5, G 6–10 on each side. Alternate layouts require checking the actual pitches against the instrument before adapting the map, especially the accidentals. References include [keyboard charts](https://www.concertina.info/tina.faq/images/finger3.htm) and [Coover conventions](https://michaeleskin.com/abctools/userguide.html).
+Use the [local keyboard chart](references/keyboard.md) for button pitches, alternative fingerings and layout variants. The default is the 30-button C/G Wheatstone. Check the [Coover notation guide](references/coover.md) for pull spans, holds, chord stacks and a worked example. Both references work offline.
 
 1. For each melody pitch, list all matching buttons in both directions. Consider cross-row alternatives and left-hand melody notes. Choose a common direction for every simultaneous note. Retain the same button and direction throughout a hold.
 2. Alternate bass notes, open pairs and actual three-note chords. Use sustained triads at strong beats and cadences where comfortable. For example, push 2+3+4 gives G3 C4 E4, pull 1+2+3 gives G3 B3 D4, and pull 3+6+7 gives D4 A3 F♯4. Do not count a melody note as one of three backing notes. Check finger reach across rows, avoid assigning two buttons to one finger and thin the chord when melody occupies the same hand.
@@ -37,7 +37,7 @@ Start from [the original example](assets/example.json). Work in a new destinatio
 python scripts/render.py assets/example.json song.html --pdf
 ~~~
 
-HTML-only needs no extra packages. For PDF and screenshot, install Playwright and Chromium if absent, or pass --browser msedge or --browser chrome for an installed browser. The script embeds the bundled Bravura font and license. Keep generated files outside the skill. Preserve the chart for future revisions.
+HTML-only needs no extra packages. For offline PDF output, open the generated HTML in an installed browser and choose Print sheet, then Save as PDF. Disable browser headers and footers. For PDF and screenshot, install Playwright and Chromium if absent, or pass --browser msedge or --browser chrome for an installed browser. The script embeds the bundled Bravura font and license. Keep generated files outside the skill. Preserve the chart for future revisions.
 
 ## Review before delivery
 
