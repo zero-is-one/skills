@@ -73,14 +73,14 @@ body:has(#chords:checked) #score{margin:1mm 0}
 <div id="shapes"></div></div><footer>@CREDIT@ · Bravura music font</footer></div>
 <script>
 const [ids,table,ev]=@DATA@,$=id=>document.getElementById(id),key=k=>k.replace('-',''),pull=k=>k.startsWith('-'),pitch=k=>table[ids.indexOf(key(k))][+pull(k)],nameOf=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B♭','B'][n%12]+(Math.floor(n/12)-1),num=k=>key(k).replace('R',''),hand=k=>k.includes('R')?'R':'L'
-let ctx,voices=[],playing=false,t=@OFFSET@,last=0,pg=-1,stamp=''
+let ctx,voices=[],playing=false,t=@OFFSET@,timer,pg=-1,stamp=''
 function init(){ctx??=new AudioContext();ctx.resume()}
-function tone(k,d,m){
-let o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime
+function tone(k,d,m,s=ctx.currentTime){
+let o=ctx.createOscillator(),g=ctx.createGain()
 o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.45,.33,.18,.08,.05])))
 o.frequency.value=440*2**((pitch(k)-69)/12);o.connect(g).connect(ctx.destination)
-g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(m?.155:.067,s+Math.min(.018,d/2));g.gain.setTargetAtTime(0,s+d,.012);o.start();o.stop(s+d+.07);voices.push(o);o.onended=()=>voices=voices.filter(v=>v!==o)}
-function stop(){playing=false;voices.forEach(v=>v.stop());voices=[];$('play').textContent='▶ Play'}
+g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(m?.155:.067,s+Math.min(.018,d/2));g.gain.setTargetAtTime(0,s+d,.012);o.start(s);o.stop(s+d+.07);voices.push(o);o.onended=()=>voices=voices.filter(v=>v!==o)}
+function stop(){playing=false;clearInterval(timer);voices.forEach(v=>v.stop());voices=[];$('play').textContent='▶ Play'}
 document.querySelectorAll('article').forEach((el,h)=>{
 for(let r=0;r<3;r++){let row=document.createElement('section');el.append(row)
 for(let j=0;j<5;j++){let k=ids[h*15+r*5+j],box=document.createElement('div');box.className='key';box.textContent=num(k);row.append(box)
@@ -256,8 +256,14 @@ if(id!==stamp){light(a);stamp=id}
 $('seek').value=t;$('bar').textContent=(!first&&t<W?'Pickup':'Bar '+(first+Math.floor(t/W)))+' / @COUNT@'
 $('jump').value=[...$('jump').options].filter(o=>W*o.value<=t).at(-1).value;let rows=document.querySelectorAll('svg')
 if(pg!==p){if(playing||pg>=0&&pg!==p)follow(p);pg=p;$('page').textContent=(!first&&!p?'Pickup · ':'Bars ')+(starts[p]/W+first||1)+'–'+(starts[p+1]/W+first-1);rows.forEach((r,i)=>{r.lastElementChild.setAttribute('visibility',i===p?'visible':'hidden')})}
-let c=rows[p].lastElementChild;c.setAttribute('x',positions[p][Math.floor(t-starts[p])]-13)
-let area=$('score');if(area.scrollWidth>area.clientWidth)area.scrollLeft=Math.max(0,(positions[p][Math.floor(t-starts[p])]-13)*area.scrollWidth/990-area.clientWidth*.52)
+// Keep the highlight on the sounding column between attacks.
+let column=Math.floor(t)
+while(column>starts[p] && !at[column].some(e=>e[0]===column&&(e[3]||$('acc').checked)) && at[column].some(e=>e[3]||$('acc').checked)){
+ if(at[column-1].some(e=>e[0]+e[1]===column&&(e[3]||$('acc').checked)))break
+ column--
+}
+let c=rows[p].lastElementChild;c.setAttribute('x',positions[p][column-starts[p]]-13)
+let area=$('score');if(area.scrollWidth>area.clientWidth)area.scrollLeft=Math.max(0,(positions[p][column-starts[p]]-13)*area.scrollWidth/990-area.clientWidth*.52)
 }
 function airReadout(){
  const unit=15/+$('bpm').value
@@ -274,23 +280,54 @@ function airReadout(){
 }
 airReadout()
 function rate(){return +$('bpm').value/15}
-function sound([x,l,k,m]){tone(k,Math.max(.015,(l+x-t)/rate()*(m?.95:(l>=4?.98:.82))),m)}
-function start(){stop();init();playing=true;follow(pg);last=performance.now();$('play').textContent='Ⅱ Pause';stamp='';update();active().forEach(sound)}
-let pass=0
-function go(x){let resume=playing;stop();t=Math.max(offset,Math.min(@MAX@,x));pass=order.indexOf(Math.floor(t/W));stamp='';update();if(resume)start()}
-function tick(now){if(playing){let old=t;t+=Math.max(0,now-last)*rate()/1000;last=now
-if(t>=(order[pass]+1)*W){
- const spill=t-(order[pass]+1)*W
- pass++
- if(pass<order.length){t=order[pass]*W+spill;old=order[pass]*W-.01}
- else t=@END@
+// Schedule on the audio clock, independently of screen refresh and scrolling.
+let pass=0,epoch,origin,nextStep,speed
+function sound([x,l,k,m],position=t,when=ctx.currentTime){
+ const duration=(x+l-position)/rate()*(m?.95:(l>=4?.98:.82))
+ if(duration>0)tone(k,duration,m,when)
 }
-if(t>=@END@){let repeat=$('loop').checked;stop();go(0);if(repeat)start()}else{active().filter(e=>e[0]>old).forEach(sound);update()}}requestAnimationFrame(tick)}
-$('score').onclick=e=>{let g=e.target.closest('g');if(!g)return;go(+g.dataset.x);if(!playing){init();active().forEach(sound)}}
+function schedule(){
+ const now=ctx.currentTime
+ while(nextStep<order.length*W && epoch+(nextStep-origin)/speed<=now+.2){
+  const when=epoch+(nextStep-origin)/speed
+  const x=order[Math.floor(nextStep/W)]*W+nextStep%W
+  for(const e of at[x]){
+   if(e[0]===x&&(e[3]||$('acc').checked))
+    sound(e,x+Math.max(0,now-when)*speed,Math.max(now,when))
+  }
+  nextStep++
+ }
+}
+function start(){
+ stop();init();follow(pg);playing=true;speed=rate()
+ origin=pass*W+t%W;epoch=ctx.currentTime+.035
+ nextStep=Math.floor(origin)+1
+ active().forEach(e=>sound(e,t,epoch))
+ schedule();timer=setInterval(schedule,35)
+ $('play').textContent='Ⅱ Pause';stamp='';update()
+}
+function go(x){let resume=playing;stop();t=Math.max(offset,Math.min(@MAX@,x));pass=order.indexOf(Math.floor(t/W));stamp='';update();if(resume)start()}
+function audibleTime(){
+ const ts=ctx.getOutputTimestamp?.()
+ if(ts?.performanceTime>0)return Math.min(ctx.currentTime,ts.contextTime+(performance.now()-ts.performanceTime)/1000)
+ return ctx.currentTime-(ctx.outputLatency||0)-(ctx.baseLatency||0)
+}
+function tick(){
+ if(playing){
+  const step=origin+Math.max(0,audibleTime()-epoch)*speed
+  if(step>=order.length*W){
+   stop();go(0);if($('loop').checked)start()
+  }else{
+   pass=Math.floor(step/W);t=order[pass]*W+step%W;update()
+  }
+ }
+ requestAnimationFrame(tick)
+}
+$('score').onclick=e=>{let g=e.target.closest('g');if(!g)return;go(+g.dataset.x);if(!playing){init();active().forEach(e=>sound(e))}}
 $('play').onclick=()=>playing?stop():start();$('reset').onclick=()=>{stop();go(0)}
 $('prev').onclick=()=>go(starts[Math.max(0,pg-1)]);$('next').onclick=()=>go(starts[Math.min(starts.length-2,pg+1)])
 $('seek').oninput=()=>go(+$('seek').value);$('bpm').oninput=()=>{$('speed').value=$('bpm').value;airReadout();if(playing)start()}
-$('acc').onchange=()=>{airReadout();$('score').classList.toggle('muted',!$('acc').checked);go(t)}
+$('acc').onchange=()=>{airReadout();$('score').classList.toggle('muted',!$('acc').checked);stamp='';if(playing)start();else update()}
 
 function follow(p){
 let r=document.querySelectorAll('svg')[p].getBoundingClientRect(),top=$('tools').offsetHeight+12,bottom=$('pip').getBoundingClientRect().top

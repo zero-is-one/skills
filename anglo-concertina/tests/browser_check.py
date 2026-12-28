@@ -47,6 +47,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.click('#reset')
         a.click('#toggle')
         a.wait_for_function('playing && ctx.state==="running" && voices.length')
+        # Check presentation time against the audio clock at two speeds.
+        for bpm in (95, 160):
+            a.eval_on_selector('#bpm', "(el,n)=>{el.value=n;el.dispatchEvent(new Event('input'))}", bpm)
+            a.wait_for_function("audibleTime()>epoch+.4")
+            assert a.evaluate("""()=>{
+                const expected=origin+(audibleTime()-epoch)*speed
+                return Math.abs(pass*W+t%W-expected)<speed*.08 &&
+                    nextStep>origin+(ctx.currentTime-epoch)*speed
+            }""")
         a.click('#fold')
         a.click('#toggle')
         assert not a.evaluate('playing')
