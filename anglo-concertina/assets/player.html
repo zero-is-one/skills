@@ -79,7 +79,7 @@ function tone(k,d,m,s=ctx.currentTime){
 let o=ctx.createOscillator(),g=ctx.createGain()
 o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.45,.33,.18,.08,.05])))
 o.frequency.value=440*2**((pitch(k)-69)/12);o.connect(g).connect(ctx.destination)
-g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(m?.155:.067,s+Math.min(.018,d/2));g.gain.setTargetAtTime(0,s+d,.012);o.start(s);o.stop(s+d+.07);voices.push(o);o.onended=()=>voices=voices.filter(v=>v!==o)}
+g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.11,s+Math.min(.018,d/2));g.gain.setTargetAtTime(0,s+d,.012);o.start(s);o.stop(s+d+.07);voices.push(o);o.onended=()=>voices=voices.filter(v=>v!==o)}
 function stop(){playing=false;clearInterval(timer);voices.forEach(v=>v.stop());voices=[];$('play').textContent='▶ Play'}
 document.querySelectorAll('article').forEach((el,h)=>{
 for(let r=0;r<3;r++){let row=document.createElement('section');el.append(row)

@@ -7,6 +7,8 @@ description: Transcribe or arrange a song, MP3, MIDI, score or tune for C/G Angl
 
 Use the requested instrument, source and output. By default make a new song page with synchronized playback and a printable PDF. Preserve existing arrangements unless revising one. The supplied renderer takes an arranged chart. Do the transcription and musical decisions first.
 
+Use equal gain per sounding button on both hands. Keep the same gain for melody, accompaniment and chord auditions regardless of chord size.
+
 ## Consult the arranger’s scores
 
 Use the [arrangement index](references/arrangements.md) to select relevant local PDFs. If the user supplies a new reference or requests a particular song already in the collection, inspect that score first. Compare phrase shape, hand changes, chord density and bellows marks. Preserve the distinctions between a vocal accompaniment, an instrumental solo and a duet.
