@@ -47,6 +47,12 @@ python scripts/render.py assets/example.json song.html --pdf
 
 HTML-only needs no extra packages. For offline PDF output, open the generated HTML in an installed browser and choose Print sheet, then Save as PDF. Disable browser headers and footers. For PDF and screenshot, install Playwright and Chromium if absent, or pass --browser msedge or --browser chrome for an installed browser. The script embeds the bundled Bravura font and license. Keep generated files outside the skill. Preserve the chart for future revisions.
 
+## Player and printing
+
+Use the floating playback strip without a layout chooser. Keep navigation and Print above the score. Group Show Anglo buttons (on by default), Accompaniment, bar numbers, chord shapes and buttons used under View. Hiding the instrument must leave playback running. Omit the explanatory paragraphs and credit footer from the score. Preserve source credits in the chart.
+
+Supply a chord symbol for each backed bar, including repeated harmonies. Label diagrams with the harmony used in the score, marking two-button shapes as partial. Check shared shapes against every bar where they occur. Keep names and sounding notes visible in print.
+
 ## Review before delivery
 
 - Check every sounding interval for duplicate buttons, direction conflicts, held-note continuity, air budget and feasible simultaneous reaches. Inspect the first and last bar, key, accidentals and octave assignments. Test a pull with no upper number.

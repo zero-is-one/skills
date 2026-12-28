@@ -36,6 +36,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.goto(path.as_uri())
         a.evaluate('document.fonts.ready')
         assert not a.evaluate("document.querySelector('#score').innerHTML.includes('NaN')")
+        a.click('summary')
+        a.uncheck('#showAnglo')
+        assert not a.is_visible('#pip')
+        a.check('#showAnglo')
+        assert a.is_visible('#pip')
         a.check('#mapToggle')
         assert a.locator('#used .held').count() == a.evaluate("used.size")
         assert not a.locator('.bar-number').first.is_visible()
@@ -60,6 +65,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         a.click('#toggle')
         assert not a.evaluate('playing')
         a.click('#fold')
+        a.click('summary')
         a.uncheck('#acc')
         assert a.evaluate('active().every(e=>e[3])')
         a.check('#acc')
@@ -84,6 +90,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         errors = []
         a.on('pageerror',lambda e:errors.append(e))
         a.goto(path.as_uri())
+        a.click('summary')
         a.check('#numbers')
         assert a.locator('.bar-number').all_text_contents()==['1']
         assert a.locator('.pull-span').count()==1
