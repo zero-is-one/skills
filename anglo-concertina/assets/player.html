@@ -335,7 +335,32 @@ let r=document.querySelectorAll('svg')[p].getBoundingClientRect(),top=rail.offse
 if(bottom<innerHeight/2)bottom=innerHeight-90
 if(r.top<top||r.bottom>bottom)window.scrollBy(0,r.top-top)
 }
-$('print').onclick=()=>window.print()
+// Embedded readers can silently suppress print(). Offer an offline copy
+// when the browser never enters print mode.
+let printStarted=false, printURL
+window.addEventListener('beforeprint',()=>{
+ printStarted=true
+ $('printHelp').hidden=true
+})
+$('print').onclick=()=>{
+ printStarted=false
+ $('printHelp').hidden=true
+ try { window.print() } catch { /* Fall through to the offline copy. */ }
+ if(printStarted)return
+ const copy=document.documentElement.cloneNode(true)
+ copy.querySelectorAll('script,#rail,#tools,#pip,#transport,header,#printHelp,.cursor').forEach(el=>el.remove())
+ for(const id of ['numbers','chords']){
+  const flag=$(id).cloneNode()
+  flag.hidden=true
+  flag.toggleAttribute('checked',$(id).checked)
+  copy.querySelector('body').prepend(flag)
+ }
+ copy.querySelector('#score').classList.remove('muted')
+ if(printURL)URL.revokeObjectURL(printURL)
+ printURL=URL.createObjectURL(new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}))
+ $('saveScore').href=printURL
+ $('printHelp').hidden=false
+}
 const pip=$('pip'),grab=$('grab')
 $('toggle').onclick=()=>$('play').click()
 new MutationObserver(()=>{$('toggle').textContent=$('play').textContent}).observe($('play'),{childList:true})
@@ -402,6 +427,16 @@ body #paper{margin-top:0;box-shadow:none}
 </style>
 <div id="rail"><strong class="doc">@TITLE@<small>C/G ANGLO　 ·　 COOVER</small></strong><details><summary>View ▾</summary><div id="prefs"><label><input id="showAnglo" type="checkbox" checked autocomplete="off">Show Anglo buttons</label></div></details></div>
 <div id="transport"></div>
+<div id="printHelp" hidden role="status">
+ No print dialog? <a id="saveScore" download="concertina-score.html">Save printable score</a>
+ and open it in a browser. Press Ctrl+P or ?P to print.
+ <button type="button" aria-label="Dismiss print help" onclick="this.parentElement.hidden=true">?</button>
+</div>
+<style>
+#printHelp{position:fixed;top:64px;right:12px;z-index:12;max-width:min(340px,75vw);padding:16px 42px 16px 16px;line-height:1.5;background:white;color:#172633;border:1px solid #ccd6e0;border-radius:12px;box-shadow:0 6px 24px #17263325}
+#printHelp button{position:absolute;right:6px;top:8px}
+@media print{#printHelp{display:none!important}}
+</style>
 <script>
 const rail=$('rail'),transport=$('transport')
 document.body.prepend(rail,transport)

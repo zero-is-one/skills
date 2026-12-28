@@ -76,6 +76,20 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             a.evaluate('go(23.7);pass=4;start()')
             a.wait_for_function('pass===5 && t>=36')
             a.evaluate('stop()')
+        # Simulate a host that ignores window.print without throwing.
+        a.evaluate("window.print=()=>{}")
+        a.click('#print')
+        with a.expect_download() as saved:
+            a.click('#saveScore')
+        offline = Path(tmp)/'printable.html'
+        saved.value.save_as(offline)
+        sheet = browser.new_page()
+        sheet.goto(offline.as_uri())
+        assert sheet.locator('.bar-number:visible').count() == 4
+        assert sheet.locator('#rail,#pip,script').count() == 0
+        with pymupdf.open(stream=sheet.pdf(format='Letter'),filetype='pdf') as doc:
+            assert len(doc)==1 and chart['title'] in doc[0].get_text()
+        sheet.close()
         for fmt in ('Letter','A4'):
             with pymupdf.open(stream=a.pdf(format=fmt),filetype='pdf') as doc:
                 assert len(doc)==1 and chart['title'] in doc[0].get_text()
