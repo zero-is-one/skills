@@ -2,7 +2,7 @@
 import argparse
 import base64
 import html
-import itertools
+from planning import audit, route, solve
 import json
 from pathlib import Path
 import re
@@ -21,17 +21,18 @@ def require(condition, message):
 
 def compile_chart(chart):
     layout = json.loads(read(ASSETS / "wheatstone.json"))
-    meter = chart.get("beats", 4)
+    meter = chart.get("meter", str(chart.get("beats",4))+"/4")
+    numerator, denominator = map(int, meter.split("/"))
     key = chart.get("key", "C")
     bpm = chart.get("bpm", 84)
     pickup = chart.get("pickup", 0)
     rows = chart.get("per_line", 4)
     bars = chart["bars"]
-    require(type(meter) is int and meter in (3, 4), "Use 3/4 or 4/4")
+    require(meter in ("2/4","3/4","4/4","6/8","9/8","12/8"), "Unsupported meter")
     require(key in ("C", "G"), "Use C or G major signature")
     require(type(bpm) is int and 45 <= bpm <= 175, "Tempo outside 45–175")
     require(type(rows) is int and 1 <= rows <= 4, "Use 1–4 bars per line")
-    width = meter * 2
+    width = numerator*8//denominator
     require(type(pickup) is int and 0 <= pickup < width, "Bad pickup length")
     require(len(bars) > int(bool(pickup)), "Need a complete measure")
     offset = width - pickup if pickup else 0
@@ -49,44 +50,54 @@ def compile_chart(chart):
             for start, length, *buttons in bar.get(lane, []):
                 tag = f"Entry {i+1}, eighth {start}, {lane}"
                 lead = lane == "melody"
-                require(len(buttons) == 1 if lead else 1 <= len(buttons) <= 3, tag)
+                require(1 <= len(buttons) <= 4, tag)
                 limit = pickup if pickup and not i else width
                 require(type(start) is int and type(length) is int and
                         0 <= start < start + length <= limit, tag + " crosses bar")
                 t = i * width + start + (0 if i else offset)
                 for button in buttons:
+                    if type(button) is int:
+                        events.append([2*t,2*length,button,int(lead)])
+                        continue
                     name = button.removeprefix("-")
                     require(name in layout and (lead or not name.startswith("R")), tag + " invalid " + button)
                     note = layout[name][button.startswith("-")]
                     require(not lead or note in scale, f"{tag}: unsupported staff pitch {note}")
                     events.append([2*t, 2*length, button, int(lead)])
-    events.sort()
+    events.sort(key=lambda e:e[0])
     require(any(e[3] for e in events), "Missing melody")
-    directions, balance = [], [0]
-    for t in range(offset, total):
-        active = [e for e in events if e[0] <= 2*t < e[0]+e[1]]
-        keys = [e[2] for e in active]
-        if not keys:
-            continue  # A short rest does not refill the bellows.
-        tag = f"Entry {t//width+1}, eighth {t%width}"
-        require(len(set(keys)) == len(keys), tag + " duplicate button")
-        require(sum(e[3] for e in active) <= 1, tag + " melody overlap")
-        require(len({tuple(e[:2]) for e in active if not e[3]}) <= 1, tag + " overlapping backing groups")
-        pull = keys[0].startswith("-")
-        require(all(k.startswith("-") == pull for k in keys), tag + " conflicting bellows")
-        directions.append(pull)
-        balance.append(balance[-1] + len(keys) * (1 if pull else -1))
-        if len(set(directions[-9:])) == 1 and len(directions) >= 9:
-            raise ValueError(tag + " exceeds four beats in one direction")
-    longest = max(len(list(g)) for _, g in itertools.groupby(directions))
-    print(f"Longest run {longest/2:g} beats. Reed-beat estimate: net {balance[-1]/2:+g}, "
-          f"range {min(balance)/2:g} to {max(balance)/2:g} (pull positive).")
+    order, marks = route(len(bars), chart.get("repeats", []))
+    require(not pickup or not marks.get(0), "Start repeats after the pickup")
+    events = solve(events, layout, scale, bpm, chart.get("allow_lower",False))
+    # Joining is opt-in: some repeated attacks are rhythmic accents.
+    merged = []
+    tails = {}
+    for e in events:
+        x, length, k, lead = e
+        prev = tails.get(k)
+        join = bars[x//(2*width)].get("join_backing", chart.get("join_backing", False))
+        if join and not lead and prev and prev[0]+prev[1] == x and x % (2*width):
+            prev[1] += length
+        else:
+            merged.append(e)
+            if not lead:
+                tails[k] = e
+    events = merged
+    report = audit(events, order, width, offset, bpm, layout, chart.get("air_budget",12))
+    report["backing_attacks"] = sum(not e[3] for e in events)
+    print(json.dumps(report))
+    if chart.get("strict_air") and report["longest_beats"] > 4:
+        raise ValueError("Run exceeds four beats")
     options = "".join(f'<option value="{n}">{html.escape(label)}</option>' for n, label in sections.items())
     systems = (len(bars) + rows - 1) // rows
     starts = [round(i * len(bars) / systems) * width * 2 for i in range(systems+1)]
-    values = dict(PRINT=176 if systems<=4 else 134, TITLE=html.escape(chart["title"]), CREDIT=html.escape(chart.get("credit", "C/G Anglo")),
+    per_page = 5 if systems > 6 and systems % 6 in (1, 2) else 6
+    print_width = 174 if systems <= 4 else (145 if per_page == 5 else 129)
+    values = dict(PRINT=print_width, PAGE=per_page, TITLE=html.escape(chart["title"]), CREDIT=html.escape(chart.get("credit", "C/G Anglo")),
                   KEY=key, SIGN="mus(32,63,'E262')" if key == "G" else "''",
-                  BPM=bpm, BEATS=meter, OPTIONS=options, OFFSET=offset*2, FIRST=int(not pickup),
+                  BPM=bpm, BEATS=meter.split("/")[0], DEN=denominator,
+                  WIDTH=width*2, GROUP=6 if denominator==8 else 4,
+                  ORDER=json.dumps(order), MARKS=json.dumps(marks), OPTIONS=options, OFFSET=offset*2, FIRST=int(not pickup),
                   COUNT=len(bars)-int(bool(pickup)), END=total*2, MAX=total*2-.01,
                   STARTS=json.dumps(starts),
                   DATA=json.dumps([list(layout), list(layout.values()), events]),

@@ -56,14 +56,16 @@ body:not(:has(#chords:checked)) :is(#guide,.harmony){display:none}
 body:has(#chords:checked) #paper{width:160mm}
 body:has(#chords:checked) #score{margin:1mm 0}
 }
-@media print{#score{overflow:visible!important}#score svg:nth-child(6n+1):not(:first-child){break-before:page}body #paper,body:has(#chords:checked) #paper{width:@PRINT@mm}#guide{break-inside:avoid}}
-@media print{#shapes{grid-template-columns:repeat(6,1fr)}.dots{width:78px}.shape b{font-size:8pt}.shape{font-size:8pt}#guide{margin-top:2px}}</style>
-<div id="tools"><nav><button id=play>▶ Play</button><button id=reset>↺ Reset</button><label><input type=range id=bpm min=45 max=175 value=@BPM@><output id=speed>@BPM@</output> bpm</label><label><input type=checkbox id=acc checked>Accompaniment</label><label><input type=checkbox id=loop>Loop</label><label><input type=checkbox id=numbers autocomplete=off>Bar numbers</label><label><input type=checkbox id=chords checked autocomplete=off>Chord shapes</label><button id="print">Print sheet</button></nav>
+@media print{#score{overflow:visible!important}#score svg:nth-child(@PAGE@n+1):not(:first-child){break-before:page}body #paper,body:has(#chords:checked) #paper{width:@PRINT@mm}#paper footer{font-size:7pt;margin-top:1mm}#guide{break-inside:avoid}}
+@media print{#shapes{grid-template-columns:repeat(6,1fr)}.dots{width:78px}.shape b{font-size:8pt}.shape{font-size:8pt}#guide{margin-top:2px}}#used:not([hidden]){display:flex;justify-content:center;gap:3em;text-align:center}#used{break-inside:avoid}
+@media print{#score svg{break-inside:avoid}#score{overflow:visible}#paper{padding:0}}
+</style>
+<div id="tools"><nav><button id=play>▶ Play</button><button id=reset>↺ Reset</button><label><input type=range id=bpm min=45 max=175 value=@BPM@><output id=speed>@BPM@</output> bpm</label><label><input type=checkbox id=acc checked>Accompaniment</label><label><input type=checkbox id=loop>Loop</label><label><input type=checkbox id=numbers autocomplete=off>Bar numbers</label><label><input type=checkbox id=chords checked autocomplete=off>Chord shapes</label><label><input type=checkbox id=mapToggle>Buttons used</label><button id="print">Print sheet</button></nav>
 <input id=seek aria-label="Song position" type=range min=@OFFSET@ max=@MAX@ step=.01 value=0>
 </div><div id="pip"><div id="grab"><strong>⠿　Anglo · C/G</strong><button id="toggle">▶ Play</button><button id="fold" aria-label="Collapse player">−</button></div><main><article><b>Left hand</b></article><aside><small id=bar>Ready</small><strong id=dir>Ready</strong><div id=arrows>↔</div><small>Push top<br>Pull bottom</small></aside><article><b>Right hand</b></article></main>
 <div id=status>Tap a button half to hear its pitch, or press Play.</div>
-</div><header><select id="jump" aria-label="Jump to section">@OPTIONS@</select><span><b class=chip>Melody</b> <b class="chip amber">Left accompaniment</b></span><button id=prev aria-label="Previous system">‹</button><strong id=page></strong><button id=next aria-label="Next system">›</button></header><div id="paper"><h2>@TITLE@</h2><p>@KEY@ major · C/G Wheatstone · @BEATS@/4 · Coover tablature</p>
-<div id="score"></div>
+</div><header><select id="jump" aria-label="Jump to section">@OPTIONS@</select><span><b class=chip>Melody</b> <b class="chip amber">Left accompaniment</b></span><button id=prev aria-label="Previous system">‹</button><strong id=page></strong><button id=next aria-label="Next system">›</button></header><p id="air" class="hint"></p><div id="paper"><h2>@TITLE@</h2><p>@KEY@ major · C/G Wheatstone · @BEATS@/@DEN@ · Coover tablature</p>
+<div id="used" hidden></div><div id="score"></div>
 <p>Above staff = right hand · Below = left hand · Solid line above = pull · No line = push · Dashes = hold</p>
 <p>Stacked numbers sound together. Parentheses continue a tied note. Hold gold chords along the dashes. <span class="hint">Select a beat to practice from there.</span></p>
 <div id="guide"><strong>Left-hand chords used in the accompaniment</strong>
@@ -89,7 +91,7 @@ let p=a.length&&pull(a[0][2]);$('dir').textContent=!a.length?'Rest':p?'Pull':'Pu
 $('status').textContent=a.map(([,l,k,m])=>{ $('key'+k).className=m?'lit':'lit bass';return (m?'Melody ':'Bass ')+hand(k)+num(k)+' '+nameOf(pitch(k))}).join('   +   ')||'Rest'}
 const line=(x,y,w,h=0,c='')=>'<path d="M'+x+' '+y+'l'+w+' '+h+'" stroke="currentColor" '+c+'/>',txt=(x,y,s,c='')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" '+c+'>'+s+'</text>',mus=(x,y,n)=>txt(x,y,'&#x'+n+';','style="font:40px music;text-anchor:start"')
 const harmonies=@HARM@
-const whereText=bars=>'Bars '+[...bars].map(n=>n||'pickup').join(', ');const W=@BEATS@*4,offset=@OFFSET@,first=@FIRST@,starts=@STARTS@, positions=[]
+const whereText=bars=>'Bars '+[...bars].map(n=>n||'pickup').join(', ');const order=@ORDER@,marks=@MARKS@,W=@WIDTH@,group=@GROUP@,offset=@OFFSET@,first=@FIRST@,starts=@STARTS@, positions=[]
 // Numeric Coover order, with the accidental immediately after its plain number.
 const buttonRank=k=>2*parseInt(num(k),10)+Number(num(k).endsWith('a'))
 const attacks=new Map(), pairs=new Map()
@@ -98,7 +100,8 @@ for(const [x,l,k,m] of ev){
  if(!attacks.has(x))attacks.set(x,[])
  attacks.get(x).push(k)
 }
-for(const [x,buttons] of attacks){
+for(const x of attacks.keys()){
+ const buttons=ev.filter(([q,l,k,m])=>!m&&q<=x&&x<q+l).map(e=>e[2])
  if(buttons.length<2)continue
  const pair=buttons.sort((a,b)=>buttonRank(a)-buttonRank(b)).join(' ')
  if(!pairs.has(pair))pairs.set(pair,new Set())
@@ -118,7 +121,7 @@ for(const [buttons,bars] of pairs){
 // Reserve horizontal space for attacks, rests and accidentals, then stretch each system.
 function spacing(a,size,edge){
  const points=new Set([a+size])
- for(let x=a;x<a+size;x+=4)points.add(x)
+ for(let x=a;x<a+size;x+=group)points.add(x)
  for(const [x,l,k,m] of ev){
   if(x>=a&&x<a+size)points.add(x)
   if(m&&x+l>a&&x+l<a+size)points.add(x+l)
@@ -132,7 +135,8 @@ function spacing(a,size,edge){
  }
 
  if(!a&&offset){const cut=xs[offset];for(let j=0;j<xs.length;j++)xs[j]=Math.max(0,xs[j]-cut)}
- return xs.map((x,j)=>83+(edge-68)*x/xs.at(-1)-(j%W===W-1?Math.max(0,17-(edge-68)*(xs[j+1]-x)/xs.at(-1)):0))
+ const pad=marks[a/W]?.start?20:0
+ return xs.map((x,j)=>83+pad+(edge-68-pad)*x/xs.at(-1)-(j%W===W-1?Math.max(0,17-(edge-68)*(xs[j+1]-x)/xs.at(-1)):0))
 }
 function row(a,i){
 let size=starts[i+1]-a, edge=982, xs=spacing(a,size,edge)
@@ -153,11 +157,22 @@ for(const event of visible){
 }
 const depth=h=>Math.max(0,...visible.filter(e=>hand(e[2])===h).map(e=>lanes.get(e)))
 const top=18*depth('R'),extra=Math.max(0,18*depth('L')-54)
-let s='<svg viewBox="0 '+(-top)+' 990 '+(215+top+extra)+'" data-start="'+a+'">'+mus(6,93,'E050')+@SIGN@+mus(49,73,'E08@BEATS@')+mus(49,93,'E084')
+const bracket=Object.values(marks).some(m=>m.ending)?22:0
+const digits=(n,y)=>String(n).split('').map((d,i)=>mus(46+11*i,y,'E08'+d)).join('')
+let s='<svg viewBox="0 '+(-top-bracket)+' 990 '+(215+top+extra+bracket)+'" data-start="'+a+'">'+mus(6,93,'E050')+@SIGN@+(a?'':digits(@BEATS@,73)+digits(@DEN@,93))
 for(let y=63;y<=103;y+=10)s+=line(3,y,edge-3)
-for(let j=0;j<=size/4;j++){if(!a&&4*j<offset)continue;let x=X(a+j*4)-15;s+=line(x,63,0,40,j%@BEATS@?'opacity=".21" stroke-dasharray="2 3"':'');if(j<size/4&&j%@BEATS@===0&&(a+j*4||first))s+=txt(x+10,13-top,first+(a+j*4)/W,'class="bar-number" font-size="12"')}
-
-for(let x=a;x<a+size;x+=W)if(harmonies[x])s+=txt(X(x)+22,14-top,harmonies[x],'class="harmony"')
+for(let j=0;j<=size;j+=group){
+ if(!a&&j<offset)continue
+ let x=X(a+j)-15
+ s+=line(x,63,0,40,j%W?'opacity=".15" stroke-dasharray="2 3"':'')
+ if(j%W||j===size)continue
+ let i=(a+j)/W,m=marks[i]||{},right=X(a+j+W)-15
+ if(i||first)s+=txt(x+6,13-top,first+i,'class="bar-number" font-size="11"')
+ if(m.start)s+=mus(x-5,103,'E040')
+ if(m.end)s+=mus(right-14,103,'E041')
+ if(m.ending)s+=line(x,-top-18,right-x,0)+line(x,-top-18,0,14)+txt(x+14,-top-4,m.ending+'.')
+ if(harmonies[a+j])s+=txt(x+38,14-top,harmonies[a+j],'class="harmony"')
+}
 // One bellows direction applies to all sounding buttons.
 let spans=[]
 for(const [x,l,k,m] of [...ev].sort((u,v)=>u[0]-v[0])){
@@ -169,7 +184,7 @@ for(const [x,l,k,m] of [...ev].sort((u,v)=>u[0]-v[0])){
 for(const [start,end] of spans){
  if(end<=a||start>=a+size)continue
  const left=Math.max(68,X(start)-11),right=Math.min(edge,X(end)-16)
- s+=line(left,20-top,right-left,0,'class="pull-span" stroke-width="1.8"')
+ s+=line(left,20-top,Math.max(10,right-left),0,'class="pull-span" stroke-width="1.8"')
 }
 for(const [[x,l,k,m],lane] of lanes){
 const y=hand(k)==='R'?39-top+18*lane:149+18*lane
@@ -181,34 +196,58 @@ s+=txt(X(x),y,num(k),'class="tab '+(m?'':'ac')+'"')
 if(l>2&&X(x+l)-X(x)>35)s+=line(X(x)+12,y-5,Math.min((X(x+l)-X(x))-29,edge-12-X(x)),0,'stroke-dasharray="4 3"')
 }
 
+const staffY=k=>103-5*({60:-2,62:-1,64:0,65:1,66:1,67:2,69:3,71:4,72:5,74:6,76:7,77:8,79:9,81:10})[pitch(k)]
+const leads=visible.filter(e=>e[3])
 for(let x=a||offset;x<a+size;){
-let e=ev.find(([q,l,k,m])=>m&&x>=q&&x<q+l),len=e?e[0]+e[1]-x:Math.min(a+size,...ev.filter(v=>v[3]&&v[0]>x).map(v=>v[0]))-x
-let l=[16,12,8,6,4,3,2,1].find(v=>v<=len&&v<=W-x%W&&(v%2===0))
-let u=X(x)
-if(!e)s+=mus(u-5,83,({1:'E4E7',2:'E4E6',3:'E4E6',4:'E4E5',6:'E4E5',8:'E4E4',12:'E4E3',16:'E4E3'})[l])
-else{
-let n=pitch(e[2]),y=103-5*({63:-1,64:0,65:1,60:-2,62:-1,64:0,65:1,66:1,67:2,68:2,69:3,71:4,72:5,74:6,76:7,77:8,79:9,81:10})[n],down=y<=83
-if(n===60)s+=line(u-9,113,18);if(n===81)s+=line(u-9,y,18)
-s+=mus(u-6,y,l===16?'E0A2':l>=8?'E0A3':'E0A4')
-const partner=ev.find(([q,d,k,m])=>m&&d===2&&q===(x%4===0?x+2:x-2))
-let joined=l===2&&!!partner
-if(joined)down=Math.max(n,pitch(partner[2]))>=71
-let z=u+(down?-5.5:5.5),end=y+(down?30:-30)
-if(joined){
- const otherY=103-5*({60:-2,62:-1,64:0,65:1,66:1,67:2,69:3,71:4,72:5,74:6,76:7,77:8,79:9,81:10})[pitch(partner[2])]
- end=down?Math.max(y,otherY)+28:Math.min(y,otherY)-28
- if(x%4===0)s+=line(z,end,X(x+2)-X(x),0,'stroke-width="4"')
+ const notes=leads.filter(([q,l])=>q<=x&&x<q+l).sort((u,v)=>staffY(u[2])-staffY(v[2]))
+ const next=Math.min(x+W-x%W,...leads.flatMap(([q,l])=>[q,q+l]).filter(t=>t>x))
+ const l=[16,12,8,6,4,2].find(v=>v<=next-x)
+ let u=X(x)
+ if(!notes.length){
+  s+=mus(u-5,83,({2:'E4E6',4:'E4E5',6:'E4E5',8:'E4E4',12:'E4E3',16:'E4E3'})[l])
+  if(l===6)s+=mus(u+10,78,'E1E7')
+ }else{
+  const ys=notes.map(e=>staffY(e[2])),hi=ys[0],lo=ys.at(-1)
+  const partner=leads.find(([q,d])=>d===2&&q===(x%4===0?x+2:x-2))
+  const triple=group===6&&l===2&&[0,2,4].map(delta=>leads.filter(([q,d])=>q===x-x%6+delta&&d===2)).filter(g=>g.length===1).flat()
+  const tripleBeam=triple&&triple.length===3&&notes.length===1
+  const joined=group===4&&l===2&&notes.length===1&&notes[0][1]===2&&partner&&
+    leads.filter(([q,d])=>q<partner[0]+2&&q+d>partner[0]).length===1
+  let down=joined?Math.min(hi,staffY(partner[2]))<=83:(hi+lo)/2<=83
+  let tripleY
+  if(tripleBeam){
+   const heights=triple.map(e=>staffY(e[2]))
+   down=heights.reduce((a,b)=>a+b)/3<=83
+   tripleY=down?Math.max(...heights)+28:Math.min(...heights)-28
+  }
+  let z=u+(down?-5.5:5.5),end=down?lo+30:hi-30
+  if(tripleBeam){
+   end=tripleY
+   if(x%6===0)s+=line(z,end,X(x+4)-X(x),0,'stroke-width="4"')
+  }
+  if(joined){
+   end=down?Math.max(lo,staffY(partner[2]))+28:Math.min(hi,staffY(partner[2]))-28
+   if(x%4===0)s+=line(z,end,X(x+2)-X(x),0,'stroke-width="4"')
+  }
+  notes.forEach(([q,d,k],i)=>{
+   const y=ys[i],dx=i&&y-ys[i-1]===5?(down?-10:10):0
+   if(y===113||y===53)s+=line(u-9,y,18)
+   s+=mus(u+dx-6,y,l===16?'E0A2':l>=8?'E0A3':'E0A4')
+   if(x+l<q+d){const w=X(x+l)-u-10
+    s+='<path d="M'+(u+5)+' '+(y+(down?-7:7))+' q'+w/2+' '+(down?-9:9)+' '+w+' 0" fill="none" stroke="currentColor"/>'}
+   if(l===6||l===12)s+=mus(u+10,y-(y%10===3?5:0),'E1E7')
+  })
+  if(l!==16)s+=line(z,down?hi:lo,0,end-(down?hi:lo),'stroke-width="1.3"')
+  if(!joined&&!tripleBeam&&l===2)s+=mus(z,end,down?'E241':'E240')
+ }
+ x+=l
 }
-if(l!==16)s+=line(z,y,0,end-y,'stroke-width="1.3"')
-if(!joined&&l<4)s+=mus(z,end,l===1?(down?'E243':'E242'):(down?'E241':'E240'))
-if(x===a&&e[0]<a)s+='<path d="M65 '+(y-9)+' q6 -5 12 0" fill="none" stroke="currentColor"/>'
-if(x+l<e[0]+e[1])s+='<path d="M'+(u+5)+' '+(y+(down?-7:7))+' q'+(Math.min((X(x+l)-X(x))-10,edge-8-u)/2)+' '+(down?-10:10)+' '+Math.min((X(x+l)-X(x))-10,edge-8-u)+' 0" fill="none" stroke="currentColor"/>'
-if([3,6,12].includes(l))s+=mus(u+10,y-(y%10===3?5:0),'E1E7')}
-if(!e&&[3,6].includes(l))s+=mus(u+10,78,'E1E7')
-x+=l}
-const boundary=j=>j===(a?0:offset)?68:j===size?edge:(xs[j-1]+xs[j])/2
+const boundary=j=>j===(a?0:offset)?X(a+j)-15:j===size?edge:(xs[j-1]+xs[j])/2
 for(let j=a?0:offset;j<size;j++)s+='<g data-x="'+(a+j)+'"><rect x="'+boundary(j)+'" width="'+(boundary(j+1)-boundary(j))+'" height="215" fill="transparent"/></g>'
 return s+'<rect class="cursor" width="26" height="210" rx="6" fill="#18a39a" opacity=".19" pointer-events="none" visibility="hidden"/></svg>'}
+const used=new Set(ev.map(e=>key(e[2])))
+$('used').innerHTML=['Left','Right'].map((h,i)=>'<div>'+h+'<div class="dots">'+ids.slice(i*15,i*15+15).map(k=>'<i class="'+(used.has(k)?'held':'')+'">'+num(k)+'</i>').join('')+'</div></div>').join('')
+$('mapToggle').onchange=()=>$('used').hidden=!$('mapToggle').checked
 $('score').innerHTML=starts.slice(0,-1).map(row).join('')
 $('jump').onchange=()=>{go(W*+$('jump').value);follow(pg)};const at=Array.from({length:@END@},(_,i)=>ev.filter(([x,l])=>x<=i&&i<x+l));function active(){return at[Math.floor(t)].filter(([x,l,k,m])=>(m||$('acc').checked)&&x<=t&&t<x+l)}
 function update(){
@@ -220,17 +259,38 @@ if(pg!==p){if(playing||pg>=0&&pg!==p)follow(p);pg=p;$('page').textContent=(!firs
 let c=rows[p].lastElementChild;c.setAttribute('x',positions[p][Math.floor(t-starts[p])]-13)
 let area=$('score');if(area.scrollWidth>area.clientWidth)area.scrollLeft=Math.max(0,(positions[p][Math.floor(t-starts[p])]-13)*area.scrollWidth/990-area.clientWidth*.52)
 }
+function airReadout(){
+ const unit=15/+$('bpm').value
+ let pos=0,lo=0,hi=0,burst=0,peak=0,dir
+ for(const bar of order)for(let j=bar*W;j<(bar+1)*W;j++){
+  const notes=at[j].filter(e=>e[3]||$('acc').checked)
+  if(!notes.length)continue
+  let sign=pull(notes[0][2])?1:-1
+  if(dir!==sign)burst=0
+  dir=sign;burst+=unit*notes.length;pos+=sign*unit*notes.length
+  peak=Math.max(peak,burst);lo=Math.min(lo,pos);hi=Math.max(hi,pos)
+ }
+ $('air').textContent='Estimated reed-seconds · Largest run '+peak.toFixed(1)+' · Net '+pos.toFixed(1)+' · Range '+lo.toFixed(1)+' to '+hi.toFixed(1)
+}
+airReadout()
 function rate(){return +$('bpm').value/15}
 function sound([x,l,k,m]){tone(k,Math.max(.015,(l+x-t)/rate()*(m?.95:(l>=4?.98:.82))),m)}
 function start(){stop();init();playing=true;follow(pg);last=performance.now();$('play').textContent='Ⅱ Pause';stamp='';update();active().forEach(sound)}
-function go(x){let resume=playing;stop();t=Math.max(offset,Math.min(@MAX@,x));stamp='';update();if(resume)start()}
+let pass=0
+function go(x){let resume=playing;stop();t=Math.max(offset,Math.min(@MAX@,x));pass=order.indexOf(Math.floor(t/W));stamp='';update();if(resume)start()}
 function tick(now){if(playing){let old=t;t+=Math.max(0,now-last)*rate()/1000;last=now
+if(t>=(order[pass]+1)*W){
+ const spill=t-(order[pass]+1)*W
+ pass++
+ if(pass<order.length){t=order[pass]*W+spill;old=order[pass]*W-.01}
+ else t=@END@
+}
 if(t>=@END@){let repeat=$('loop').checked;stop();go(0);if(repeat)start()}else{active().filter(e=>e[0]>old).forEach(sound);update()}}requestAnimationFrame(tick)}
 $('score').onclick=e=>{let g=e.target.closest('g');if(!g)return;go(+g.dataset.x);if(!playing){init();active().forEach(sound)}}
 $('play').onclick=()=>playing?stop():start();$('reset').onclick=()=>{stop();go(0)}
 $('prev').onclick=()=>go(starts[Math.max(0,pg-1)]);$('next').onclick=()=>go(starts[Math.min(starts.length-2,pg+1)])
-$('seek').oninput=()=>go(+$('seek').value);$('bpm').oninput=()=>{$('speed').value=$('bpm').value;if(playing)start()}
-$('acc').onchange=()=>{$('score').classList.toggle('muted',!$('acc').checked);go(t)}
+$('seek').oninput=()=>go(+$('seek').value);$('bpm').oninput=()=>{$('speed').value=$('bpm').value;airReadout();if(playing)start()}
+$('acc').onchange=()=>{airReadout();$('score').classList.toggle('muted',!$('acc').checked);go(t)}
 
 function follow(p){
 let r=document.querySelectorAll('svg')[p].getBoundingClientRect(),top=$('tools').offsetHeight+12,bottom=$('pip').getBoundingClientRect().top
