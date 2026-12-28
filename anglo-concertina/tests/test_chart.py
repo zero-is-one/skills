@@ -55,6 +55,16 @@ class Arranging(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'No playable'):
             build(bars=[bar])
 
+    def test_motif_with_different_bass(self):
+        bars = [dict(melody=[[0,1,"-R1"],[1,1,"-9"],[2,2,"-R2"]]),
+                dict(melody=[[0,4,"4"]]),
+                dict(melody=[[0,1,71],[1,1,72],[2,2,74]], backing=[[0,4,55]])]
+        notes,_ = build(bars=bars)
+        self.assertEqual([e[2] for e in notes if e[0]>=32 and e[3]],["-R1","-9","-R2"])
+        bars[2]["backing"]=[[0,4,"2"]]
+        notes,_ = build(bars=bars)
+        self.assertTrue(all(not e[2].startswith("-") for e in notes if e[0]>=32))
+
     def test_compound(self):
         c=load('compound.json')
         c.pop('title')

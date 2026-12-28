@@ -33,6 +33,30 @@ def valid(keys):
     return ""
 
 
+def phrase_memory(events, layout):
+    """Find earlier occurrences of 3–8 melody attacks independent of backing."""
+    def pitch(k):
+        return k if isinstance(k, int) else layout[k.lstrip("-")][k.startswith("-")]
+
+    melody = [(t, tuple(sorted(pitch(k) for _,_,k,m in group if m)))
+              for t,group in groupby(events, key=lambda e: e[0])]
+    melody = [(t,p) for t,p in melody if p]
+    previous, strength = {}, {}
+    for length in range(3, 9):
+        seen = {}
+        for i in range(len(melody)-length+1):
+            phrase = melody[i:i+length]
+            signature = tuple(p for t,p in phrase)
+            j = seen.setdefault(signature, i)
+            if i-j < length:
+                continue
+            for step,(t,_) in enumerate(phrase):
+                if length > strength.get(t, 0):
+                    previous[t] = melody[j+step][0]
+                    strength[t] = length
+    return previous
+
+
 def solve(events, layout, scale, bpm, lower=False):
     """Beam search over simultaneous attacks. Keep sounding fingers fixed."""
 
@@ -46,6 +70,10 @@ def solve(events, layout, scale, bpm, lower=False):
 
     if all(isinstance(e[2], str) for e in events):
         return events
+    matches = phrase_memory(events, layout)
+    def requested(k):
+        return k if isinstance(k, int) else layout[k.lstrip("-")][k.startswith("-")]
+
     # score, displacement, direction, run, previous lead, learned shapes, path
     beam = [(0, 0, None, 0, None, {}, [])]
     for t, group in groupby(events, key=lambda e: e[0]):
@@ -86,9 +114,21 @@ def solve(events, layout, scale, bpm, lower=False):
                     cols = [layout_index(layout,k)%5 for k in held+keys if ("R" in k)==side]
                     if len(cols)>1:
                         cost += len(cols)-len(set(cols)) + max(0,max(cols)-min(cols)-3)
-                signature = tuple((e[2],e[3]) for e in group)
-                cost += 2*(memory.get(signature,keys) != keys)
-                new.append((cost,delta,pull,length,lead,{**memory,signature:keys},path+notes))
+                learned = memory.copy()
+                for (_,_,value,role),k in zip(group,keys):
+                    note = requested(value)
+                    # The signed ID includes hand, row, button and bellows direction.
+                    key = ("note",role,note)
+                    preferred = memory.get(key)
+                    if role and t in matches:
+                        preferred = memory.get(("attack",matches[t],note),preferred)
+                        cost += 5 * (preferred is not None and preferred != k)
+                    if preferred is not None and preferred != k:
+                        cost += 1.6 if role else .5
+                    learned.setdefault(key,k)
+                    if role:
+                        learned["attack",t,note] = k
+                new.append((cost,delta,pull,length,lead,learned,path+notes))
         if not new:
             raise ValueError(f"No playable choice at eighth {t//2}. Change register or thin the chord.")
         beam = sorted(new,key=lambda x:x[0])[:32]

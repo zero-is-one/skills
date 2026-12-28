@@ -13,7 +13,7 @@ Start with [Harbour Lights](../assets/compound.json), an original 6/8 study. Its
 
 ## Choosing buttons
 
-Strings lock physical buttons. Integers are MIDI pitches, including in a mixed event such as [0,2,72,"R2"]. The search considers matching pitches on both hands for melody, only the left hand for backing, and respects held notes. It favors familiar shapes, nearby fingers, smooth bass, fewer abrupt reversals and balanced air. It searches a limited set of paths in written order. Audit the resulting performance order, especially at repeats. A failed search can require a different voicing even when another solution exists.
+Strings lock physical buttons. Integers are MIDI pitches, including in a mixed event such as [0,2,72,"R2"]. The search considers matching pitches on both hands for melody, only the left hand for backing, and respects held notes. It favors familiar shapes, nearby fingers, smooth bass, fewer abrupt reversals and balanced air. It remembers signed buttons for individual pitches and gives extra preference to repeated sequences of 3–8 melody attacks, ignoring backing changes and small timing differences. Explicit button strings still take priority. It searches a limited set of paths in written order. Audit the resulting performance order, especially at repeats. A failed search can require a different voicing even when another solution exists.
 
 Use allow_lower only with permission for octave changes. It adds options one octave lower for MIDI integers. Check phrase continuity and lock selected buttons if a single note drops awkwardly. Inspect all voicings against the keyboard chart. The planner cannot judge finger independence precisely.
 
