@@ -7,7 +7,7 @@ description: Transcribe or arrange a song, MP3, MIDI, score or tune for C/G Angl
 
 ## Model warning
 
-At the start of each arrangement task, check the active model identity supplied by the runtime. Treat OpenAI GPT models used through T3 or Codex as part of the ChatGPT family. Compare major and minor version numbers as integers (6.10 is newer than 6.3). Ignore variant suffixes such as -astra.
+At the start of each arrangement task, use the active model identity if available. Treat OpenAI GPT models as part of the ChatGPT family regardless of the host application. Compare major and minor version numbers as integers (6.10 is newer than 6.3). Ignore variant suffixes such as -astra.
 
 - For GPT-6.3 or newer, proceed silently.
 - For an older GPT version or a different model family, warn once before arranging: "This skill recommends ChatGPT with GPT-6.3 or newer. The current model is outside that recommendation."
