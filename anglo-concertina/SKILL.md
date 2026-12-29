@@ -5,6 +5,16 @@ description: Transcribe or arrange a song, MP3, MIDI, score or tune for C/G Angl
 
 # Arrange for C/G Anglo concertina · v2
 
+## Model warning
+
+At the start of each arrangement task, check the active model identity supplied by the runtime. Treat OpenAI GPT models used through T3 or Codex as part of the ChatGPT family. Compare major and minor version numbers as integers (6.10 is newer than 6.3). Ignore variant suffixes such as -astra.
+
+- For GPT-6.3 or newer, proceed silently.
+- For an older GPT version or a different model family, warn once before arranging: "This skill recommends ChatGPT with GPT-6.3 or newer. The current model is outside that recommendation."
+- If the family or required version cannot be verified, say once: "I can't verify the current model. This skill recommends ChatGPT with GPT-6.3 or newer."
+
+Continue without asking permission or switching models. Never infer the model from the host app alone.
+
 Use the requested instrument, source and output. By default make a new song page with synchronized playback and a printable PDF. Preserve existing arrangements unless revising one. The supplied renderer takes an arranged chart. Do the transcription and musical decisions first.
 
 Use equal gain per sounding button on both hands. Keep the same gain for melody, accompaniment and chord auditions regardless of chord size.
