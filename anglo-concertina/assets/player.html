@@ -70,7 +70,13 @@ body:has(#chords:checked) #score{margin:1mm 0}
 
 <div id="guide"><strong>Left-hand chords used in the accompaniment</strong>
 <p>Press the bold buttons together. Single bass notes appear separately in gold on the staff. <span class="hint">Tap a shape to hear it.</span></p>
-<div id="shapes"></div></div></div>
+<div id="shapes"></div></div>
+<footer class="skill-link"><a href="https://github.com/zero-is-one/skills/tree/main/anglo-concertina" target="_blank" rel="noopener noreferrer">Anglo Concertina skill on GitHub</a></footer>
+<style>
+#paper .skill-link{margin:24px 0 4px;font:13px system-ui;text-align:center}
+.skill-link a{color:#166653;text-underline-offset:3px}
+@media print{.skill-link{display:none!important}}
+</style></div>
 <script>
 const [ids,table,ev]=@DATA@,$=id=>document.getElementById(id),key=k=>k.replace('-',''),pull=k=>k.startsWith('-'),pitch=k=>table[ids.indexOf(key(k))][+pull(k)],nameOf=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B♭','B'][n%12]+(Math.floor(n/12)-1),num=k=>key(k).replace('R',''),hand=k=>k.includes('R')?'R':'L'
 let ctx,voices=[],playing=false,t=@OFFSET@,timer,pg=-1,stamp=''
