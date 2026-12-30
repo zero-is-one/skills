@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from render import compile_chart
-from planning import route
+from planning import audit, route
 
 
 def load(name):
@@ -47,6 +47,21 @@ class Arranging(unittest.TestCase):
         notes, report = build(bars=[bar])
         self.assertIn([2,2,'8',0],notes)
         self.assertNotIn('same-finger', str(report['warnings']))
+
+    def test_repeated_g_across_barline(self):
+        def pair(first):
+            return build(bars=[dict(melody=[[0,7,'-R1'],[7,1,first]]),
+                               dict(melody=[[0,4,'8']], backing=[[0,4,'2']])])
+        notes, report = pair(67)
+        self.assertIn([14,2,'8',1], notes)
+        self.assertIn([16,8,'8',1], notes)
+        self.assertNotIn('repeated pitch', str(report))
+        self.assertIn('repeated pitch', str(pair('-4a')[1]))
+
+    def test_repeat_jump_fingering(self):
+        events = [(0,2,'8',1),(30,2,'-4a',1)]
+        report = audit(events,[0,1,0],8,0,108,load('wheatstone.json'))
+        self.assertIn('repeated pitch', str(report))
 
     def test_tempo_density(self):
         b = dict(melody=[[0,8,'R1']])

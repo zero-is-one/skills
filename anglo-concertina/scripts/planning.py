@@ -116,6 +116,19 @@ def solve(events, layout, scale, bpm, lower=False):
                         # Same-column buttons normally need the same finger.
                         # Outweigh motif memory, but allow deliberate substitutions.
                         cost += 12*(len(cols)-len(set(cols))) + max(0,max(cols)-min(cols)-3)
+                # Compare the previous attack in each part, even across a
+                # barline or intervening attacks in the other part.
+                for part in (0, 1):
+                    current = [k for _,_,k,m in notes if m == part]
+                    if not current:
+                        continue
+                    previous = next((x for x,_,_,m in reversed(path) if m == part), None)
+                    for x,d,old,m in reversed(path):
+                        if previous is None or x < previous:
+                            break
+                        if m == part and x+d == t and old not in current:
+                            if any(requested(k) == requested(old) for k in current):
+                                cost += 8
                 learned = memory.copy()
                 for (_,_,value,role),k in zip(group,keys):
                     note = requested(value)
@@ -145,12 +158,26 @@ def audit(events, order, width, offset, bpm, layout, budget=12):
     warnings = set()
     pos = lo = hi = total = run = longest = peak = burst = 0
     last = None
+    prior_attack = {}
+    elapsed = 0
     for i in order:
         for j in range(offset if i == 0 else 0, width):
+            elapsed += 2
             t = 2*(i*width+j)
             keys = [k for x,d,k,_ in events if x <= t < x+d]
             if not keys:
                 continue
+            for part in (0, 1):
+                attacks = [(k,d) for x,d,k,m in events if x == t and m == part]
+                if not attacks:
+                    continue
+                for old,end in prior_attack.get(part, []):
+                    if end == elapsed and all(k != old for k,_ in attacks) and any(
+                        layout[k.lstrip("-")][k.startswith("-")] ==
+                        layout[old.lstrip("-")][old.startswith("-")] for k,_ in attacks
+                    ):
+                        warnings.add(f"Bar entry {i+1}: review repeated pitch after {old} at eighth {j}")
+                prior_attack[part] = [(k,elapsed+d) for k,d in attacks]
             reason = valid(keys)
             if reason:
                 raise ValueError(f"Bar entry {i+1}, eighth {j}: {reason}")
