@@ -33,6 +33,21 @@ class Arranging(unittest.TestCase):
         self.assertEqual(report['backing_attacks'],4)
         self.assertEqual(build(bars=[b])[1]['backing_attacks'],6)
 
+    def test_same_finger_overlap(self):
+        def warnings(duration):
+            bar = dict(melody=[[0,8,'-R1']], backing=[
+                [0,4,'-3'], [0,duration,'-4'], [1,1,'-9']])
+            return ' '.join(build(bars=[bar])[1]['warnings'])
+        self.assertIn('same-finger overlap on left 4 + 9', warnings(2))
+        self.assertNotIn('same-finger', warnings(1))
+
+    def test_choose_free_column(self):
+        # G4 is on both 5 and 8. Holding 5a occupies the column of 5.
+        bar = dict(melody=[[0,8,'R1']], backing=[[0,4,'5a'],[1,1,67]])
+        notes, report = build(bars=[bar])
+        self.assertIn([2,2,'8',0],notes)
+        self.assertNotIn('same-finger', str(report['warnings']))
+
     def test_tempo_density(self):
         b = dict(melody=[[0,8,'R1']])
         self.assertEqual(build(bars=[b],bpm=120)[1]['total'],2)

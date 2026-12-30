@@ -113,7 +113,9 @@ def solve(events, layout, scale, bpm, lower=False):
                 for side in (True, False):
                     cols = [layout_index(layout,k)%5 for k in held+keys if ("R" in k)==side]
                     if len(cols)>1:
-                        cost += len(cols)-len(set(cols)) + max(0,max(cols)-min(cols)-3)
+                        # Same-column buttons normally need the same finger.
+                        # Outweigh motif memory, but allow deliberate substitutions.
+                        cost += 12*(len(cols)-len(set(cols))) + max(0,max(cols)-min(cols)-3)
                 learned = memory.copy()
                 for (_,_,value,role),k in zip(group,keys):
                     note = requested(value)
@@ -154,7 +156,15 @@ def audit(events, order, width, offset, bpm, layout, budget=12):
                 raise ValueError(f"Bar entry {i+1}, eighth {j}: {reason}")
             for right in (False, True):
                 cols = [layout_index(layout,k)%5 for k in keys if ("R" in k)==right]
-                if len(cols)>=3 and (len(set(cols)) < len(cols)-1 or max(cols)-min(cols)==4 or len(cols)==4 and len(set(cols))<4):
+                for col in sorted(set(cols)):
+                    if cols.count(col) < 2:
+                        continue
+                    shared = [k.lstrip("-") for k in keys if ("R" in k)==right
+                              and layout_index(layout,k)%5 == col]
+                    side = "right" if right else "left"
+                    warnings.add(f"Bar entry {i+1}: possible same-finger overlap on {side} "
+                                 + " + ".join(sorted(shared)))
+                if len(cols)>=3 and max(cols)-min(cols)==4:
                     warnings.add(f"Check reach at bar entry {i+1}")
             pull = keys[0].startswith("-")
             if last != pull:
